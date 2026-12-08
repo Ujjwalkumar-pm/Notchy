@@ -4,9 +4,13 @@ import NotchyCore
 private let allEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse",
                          "Notification", "Stop", "SessionEnd", "PermissionRequest"]
 
+/// Every scratch folder this run made; removed when the checks finish (they used to pile up in $TMPDIR).
+nonisolated(unsafe) private var scratchDirs: [URL] = []
+
 private func tempDir() -> URL {
     let d = FileManager.default.temporaryDirectory.appendingPathComponent("notchy-si-\(UUID().uuidString)")
     try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+    scratchDirs.append(d)
     return d
 }
 
@@ -86,6 +90,7 @@ private func backups(in dir: URL) -> [URL] {
 }
 
 func runSettingsInstallerChecks() {
+    defer { scratchDirs.forEach { try? FileManager.default.removeItem(at: $0) }; scratchDirs = [] }
     let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     do { // appendsKeepsOthers
