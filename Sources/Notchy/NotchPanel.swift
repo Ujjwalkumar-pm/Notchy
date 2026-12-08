@@ -218,6 +218,9 @@ final class NotchPanel: NSPanel {
     private var approvalPending = false
     /// After a peek's last decision, hover can't reopen the full panel until the pointer leaves.
     private var peekHoverBlock = false
+    /// A new peek waits for its card-only height before opening (else it springs open to the
+    /// full panel's stale height, then snaps down). Cleared by the next height or after 0.2 s.
+    private var peekAwaitingHeight = false
     private var liveSink: AnyCancellable?
     private var liveTimer: Timer?
     private var lingering = false
@@ -1218,7 +1221,14 @@ final class NotchPanel: NSPanel {
         // An approval wins: the banner (and any queued one) goes at once; the panel opens below.
         if pending { clearBannerState() }
         // 1.2 F2: arriving on a closed panel → peek (card only).
-        if pending && !wasPending && !isExpanded && app.settings.value.approvalPeek { model.peek = true }
+        if pending && !wasPending && !isExpanded && app.settings.value.approvalPeek {
+            model.peek = true
+            peekAwaitingHeight = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+                MainActor.assumeIsolated { self?.releasePeekOpen() }
+            }
+        }
+        if !pending { peekAwaitingHeight = false }
         let endedPeek = !pending && wasPending && model.peek
         // The card appearing on an open panel pushes the tab content down under the pointer:
         // it needs a fresh pointer move before it takes clicks again.
@@ -1327,7 +1337,7 @@ final class NotchPanel: NSPanel {
             // Opened by ⌥⌘N: once the pointer has been in and left again, hover takes over.
             if hovered { keyboardHovered = true } else if keyboardHovered { endKeyboardOpen() }
         }
-        let want = hoverOpens || approvalPending || lingering || keyboardOpen || shelfDragHold
+        let want = hoverOpens || (approvalPending && !peekAwaitingHeight) || lingering || keyboardOpen || shelfDragHold
         if want != isExpanded { setExpanded(want, animated: true) }
     }
 
@@ -1560,10 +1570,19 @@ final class NotchPanel: NSPanel {
 
     private func contentHeightChanged(_ h: CGFloat) {
         let h = h.rounded(.up)
-        guard h > 0, abs(h - contentHeight) >= 0.5 else { return }
-        contentHeight = h
-        // Default open size follows the content; a custom one only changes if the pending floor applies.
-        reframeIfOpen()
+        if h > 0, abs(h - contentHeight) >= 0.5 {
+            contentHeight = h
+            // Default open size follows the content; a custom one only changes if the pending floor applies.
+            reframeIfOpen()
+        }
+        releasePeekOpen()
+    }
+
+    /// The peek's card-only height is in (or the fallback fired): open now.
+    private func releasePeekOpen() {
+        guard peekAwaitingHeight else { return }
+        peekAwaitingHeight = false
+        updateExpansion()
     }
 }
 

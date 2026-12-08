@@ -59,7 +59,9 @@ public struct NotchySettings: Codable, Equatable, Sendable {
     public var showOn: ScreenChoice
     /// 1.2: an approval opens a card-only peek instead of the whole panel.
     public var approvalPeek: Bool
-    /// 1.2: live activity beside the closed notch (left: agent / meeting, right: music).
+    /// Live activity beside the closed notch (left: agent / meeting, right: music). Off by default
+    /// (1.2.1): it widens the closed notch past the camera notch. Stored under new keys so 1.2.0's
+    /// "on" doesn't carry over.
     public var liveLeft: Bool
     public var liveRight: Bool
 
@@ -89,8 +91,8 @@ public struct NotchySettings: Codable, Equatable, Sendable {
                 menuBarIcon: Bool = false,
                 showOn: ScreenChoice = .builtIn,
                 approvalPeek: Bool = true,
-                liveLeft: Bool = true,
-                liveRight: Bool = true) {
+                liveLeft: Bool = false,
+                liveRight: Bool = false) {
         self.tabOrder = tabOrder
         self.enabledTabs = enabledTabs
         self.lastTab = lastTab
@@ -129,7 +131,8 @@ public struct NotchySettings: Codable, Equatable, Sendable {
         case quietWhilePresenting, respectFocus, hideInFullScreen, theme, accentHex
         case tabLayout, swipeTabs, openFrom, animation, animationSpeed
         case claudeIntegration, hasSeenWelcome, menuBarIcon
-        case showOn, approvalPeek, liveLeft, liveRight
+        case showOn, approvalPeek
+        case liveLeft = "liveActivityLeft", liveRight = "liveActivityRight"
     }
 
     /// Tolerant: every key independently falls back to its default when missing or wrongly typed.

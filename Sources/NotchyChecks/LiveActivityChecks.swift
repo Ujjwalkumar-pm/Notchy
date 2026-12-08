@@ -24,5 +24,12 @@ func runLiveActivityChecks() {
     check("screen: mouse without pointer screen", pickScreen(.mouse, notched: 0, pointer: nil, main: 1) == 0)
     let old = try? JSONDecoder().decode(NotchySettings.self, from: Data("{\"theme\":\"glass\"}".utf8))
     check("settings: 1.1 blob gets 1.2 defaults", old?.showOn == .builtIn && old?.approvalPeek == true
-          && old?.liveLeft == true && old?.liveRight == true)
+          && old?.liveLeft == false && old?.liveRight == false)
+    // 1.2.1: the closed notch keeps the camera notch's size unless the user opts in again.
+    let v120 = try? JSONDecoder().decode(NotchySettings.self, from: Data("{\"liveLeft\":true,\"liveRight\":true}".utf8))
+    check("settings: 1.2.0 live-activity on doesn't carry over", v120?.liveLeft == false && v120?.liveRight == false)
+    check("settings: default closed notch = no wings", NotchySettings.defaults.liveLeft == false && NotchySettings.defaults.liveRight == false)
+    var on = NotchySettings.defaults; on.liveLeft = true
+    let round = (try? JSONEncoder().encode(on)).flatMap { try? JSONDecoder().decode(NotchySettings.self, from: $0) }
+    check("settings: opt-in survives a save", round?.liveLeft == true && round?.liveRight == false)
 }

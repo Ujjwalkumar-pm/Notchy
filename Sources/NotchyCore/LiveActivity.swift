@@ -18,7 +18,7 @@ public struct LiveWings: Equatable, Sendable {
 
 public let meetingSoonMinutes = 10
 /// Width of each wing beside the notch, in points.
-public let liveWingWidth: Double = 56
+public let liveWingWidth: Double = 40
 
 /// The wings to show, or nil for the bare notch. A meeting about to start beats a working agent.
 public func liveWings(phases: [SessionPhase], nextMeetingStart: Date?, now: Date, musicPlaying: Bool,

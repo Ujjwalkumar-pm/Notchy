@@ -559,6 +559,16 @@ enum CaptureHarness {
             (6.4, { move(to: restP(), over: 0.6) }),
         ])
 
+        // 1.2.1 test scenes: approval with the peek switched off (full panel, as in 1.1), and the
+        // opt-in live-activity wings (closed notch + 2 × liveWingWidth).
+        s["approval-no-peek"] = Script(duration: 3, setup: {
+            ctx.app.settings.update { $0.approvalPeek = false }
+            ctx.app.selectTab(.music)
+        }, steps: [(0.6, { requestApproval() })])
+        s["live-wings"] = Script(duration: 3, setup: {
+            ctx.app.settings.update { $0.liveLeft = true; $0.liveRight = true }
+        }, steps: [])
+
         s["approval-card-still"] = Script(duration: 2.5, setup: {
             ctx.app.selectTab(.music)
             requestApproval()

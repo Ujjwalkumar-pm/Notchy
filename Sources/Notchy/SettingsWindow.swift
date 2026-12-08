@@ -544,9 +544,9 @@ private struct NotchSection: View {
                     }
                     .labelsHidden().pickerStyle(.segmented).frame(width: 280)
                 }
-                SwitchRow(title: "Live activity: left", subtitle: "Agent working, or a meeting in the next 10 minutes",
+                SwitchRow(title: "Live activity: left", subtitle: "Agent working or a meeting soon. Widens the closed notch",
                           isOn: settings.binding(\.liveLeft))
-                SwitchRow(title: "Live activity: right", subtitle: "Music playing",
+                SwitchRow(title: "Live activity: right", subtitle: "Music playing. Widens the closed notch",
                           isOn: settings.binding(\.liveRight))
             }
         }

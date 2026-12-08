@@ -37,7 +37,7 @@ The notch is dead space. Notchy turns it into a small panel that opens when you 
 | 🔔 **Work alerts** | Teams and Outlook messages and unread counts, quiet during calls and Focus |
 | 🎵 **Music** | Artwork, play/pause, skip, seek, shuffle and sound output |
 | 🎧 **Little things** | AirPods battery, charger, drive Eject, and slim volume and brightness pop-ups |
-| ✨ **Live activity** | Beside the closed notch: an agent working, a meeting in the next 10 minutes, music playing |
+| ✨ **Live activity** | Optional: icons beside the closed notch for an agent working, a meeting in the next 10 minutes, music playing |
 
 <br>
 
@@ -84,7 +84,7 @@ Artwork, play/pause, skip, drag to seek, shuffle and sound output, for Apple Mus
 <img src="docs/images/banners.png" alt="Banners for a meeting starting in 1 minute and AirPods connecting" width="100%">
 <img src="docs/images/banners2.png" alt="A banner for a finished agent task and a slim volume pop-up" width="100%">
 
-While the notch is closed, small icons beside it show an agent at work, a meeting about to start (with the minutes left) and music playing. Turn each side off in Settings → Notch.
+By default the closed notch stays exactly the size of your Mac's notch. Turn on **Live activity** in Settings → Notch and small icons beside it show an agent at work, a meeting about to start (with the minutes left) and music playing.
 
 Short banners for meetings, AirPods and other devices, chargers, drive Eject and finished agent tasks. The big macOS volume and brightness boxes are replaced by a slim pop-up under the notch.
 
