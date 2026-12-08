@@ -650,6 +650,37 @@ enum CaptureHarness {
             ctx.panel.captureResync()
         }, steps: [])
 
+        // Shelf filling up: demo screenshots from NOTCHY_DEMO_SHOTS (a folder of PNGs), files dropped one
+        // by one with the notch's drop glow, then the first one pinned.
+        s["shelf-fill"] = Script(duration: 8, setup: {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("NotchyCaptureShelfFill", isDirectory: true)
+            try? FileManager.default.removeItem(at: dir)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let src = ProcessInfo.processInfo.environment["NOTCHY_DEMO_SHOTS"] ?? ""
+            let shots = ((try? FileManager.default.contentsOfDirectory(atPath: src)) ?? [])
+                .filter { $0.hasSuffix(".png") }.sorted().map { URL(fileURLWithPath: src).appendingPathComponent($0) }
+            ctx.app.shelf.captureDemo(screenshots: shots, tray: [])
+            ctx.app.selectTab(.shelf)
+            CaptureState.shared.pointer = CGPoint(x: notch.midX + 10, y: top - 14)
+            ctx.panel.captureResync()
+        }, steps: {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("NotchyCaptureShelfFill", isDirectory: true)
+            func make(_ name: String) -> URL {
+                let u = dir.appendingPathComponent(name)
+                if name.hasSuffix("/") { try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true) }
+                else { try? "demo".write(to: u, atomically: true, encoding: .utf8) }
+                return u
+            }
+            var steps: [(Double, @MainActor () -> Void)] = []
+            for (i, name) in ["Q4 roadmap.pdf", "Launch assets/", "Contract draft.docx", "Budget.xlsx", "Moodboard.zip"].enumerated() {
+                let t = 0.9 + Double(i) * 1.1
+                steps.append((t, { ctx.panel.model.dropTargeted = true }))
+                steps.append((t + 0.55, { ctx.panel.model.dropTargeted = false; _ = ctx.app.shelf.add([make(name)]) }))
+            }
+            steps.append((6.9, { if let first = ctx.app.shelf.tray.items.last { ctx.app.shelf.togglePin(first) } }))
+            return steps
+        }())
+
         s["alerts-stress"] = Script(duration: 2.5, setup: {
             ctx.app.settings.update { $0.watchedApps = [outlook, teams, "Slack", "WhatsApp"] }
             ctx.app.captureSetDockCounts([outlook: 1284, teams: 37, "Slack": 12, "WhatsApp": 999])

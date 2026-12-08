@@ -18,6 +18,7 @@
 // along with this program (LICENSE at the repository root).
 // If not, see <https://www.gnu.org/licenses/>.
 import AppKit
+import NotchyCore
 
 /// Computes the physical notch rectangle in global screen coordinates.
 /// Unlike Atoll, no extra width is added: the collapsed shape is exactly the notch.
@@ -28,6 +29,17 @@ struct NotchGeometry {
     @MainActor
     static func targetScreen() -> NSScreen? {
         NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main ?? NSScreen.screens.first
+    }
+
+    /// 1.2 F3: the screen for Settings → Notch → Show on (built-in, or the pointer's screen).
+    @MainActor
+    static func screen(for choice: ScreenChoice, pointer: CGPoint = NSEvent.mouseLocation) -> NSScreen? {
+        let all = NSScreen.screens
+        let i = pickScreen(choice,
+                           notched: all.firstIndex { $0.safeAreaInsets.top > 0 },
+                           pointer: all.firstIndex { NSMouseInRect(pointer, $0.frame, false) },
+                           main: NSScreen.main.flatMap { m in all.firstIndex { $0 == m } })
+        return i.map { all[$0] } ?? all.first
     }
 
     /// True when the screen has a camera notch (not the fallback rect).

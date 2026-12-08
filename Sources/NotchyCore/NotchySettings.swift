@@ -20,6 +20,9 @@ public enum PanelAnimation: String, Codable, CaseIterable, Sendable { case sprin
 /// Multiplies the animation's duration.
 public enum AnimationSpeed: String, Codable, CaseIterable, Sendable { case slow, normal, fast }
 
+/// Which screen Notchy sits on: the built-in (notched) screen, or whichever screen has the pointer.
+public enum ScreenChoice: String, Codable, CaseIterable, Sendable { case builtIn, mouse }
+
 public struct NotchySettings: Codable, Equatable, Sendable {
     public var tabOrder: [TabID]
     public var enabledTabs: Set<TabID>
@@ -52,6 +55,13 @@ public struct NotchySettings: Codable, Equatable, Sendable {
     public var hasSeenWelcome: Bool
     /// AUDIT R1: optional menu-bar icon, a second way into Settings. Off by default.
     public var menuBarIcon: Bool
+    /// 1.2: which screen the notch is on.
+    public var showOn: ScreenChoice
+    /// 1.2: an approval opens a card-only peek instead of the whole panel.
+    public var approvalPeek: Bool
+    /// 1.2: live activity beside the closed notch (left: agent / meeting, right: music).
+    public var liveLeft: Bool
+    public var liveRight: Bool
 
     public init(tabOrder: [TabID] = TabID.allCases,
                 enabledTabs: Set<TabID> = Set(TabID.allCases),
@@ -76,7 +86,11 @@ public struct NotchySettings: Codable, Equatable, Sendable {
                 animationSpeed: AnimationSpeed = .normal,
                 claudeIntegration: Bool = true,
                 hasSeenWelcome: Bool = false,
-                menuBarIcon: Bool = false) {
+                menuBarIcon: Bool = false,
+                showOn: ScreenChoice = .builtIn,
+                approvalPeek: Bool = true,
+                liveLeft: Bool = true,
+                liveRight: Bool = true) {
         self.tabOrder = tabOrder
         self.enabledTabs = enabledTabs
         self.lastTab = lastTab
@@ -101,6 +115,10 @@ public struct NotchySettings: Codable, Equatable, Sendable {
         self.claudeIntegration = claudeIntegration
         self.hasSeenWelcome = hasSeenWelcome
         self.menuBarIcon = menuBarIcon
+        self.showOn = showOn
+        self.approvalPeek = approvalPeek
+        self.liveLeft = liveLeft
+        self.liveRight = liveRight
     }
 
     public static let defaults = NotchySettings()
@@ -111,6 +129,7 @@ public struct NotchySettings: Codable, Equatable, Sendable {
         case quietWhilePresenting, respectFocus, hideInFullScreen, theme, accentHex
         case tabLayout, swipeTabs, openFrom, animation, animationSpeed
         case claudeIntegration, hasSeenWelcome, menuBarIcon
+        case showOn, approvalPeek, liveLeft, liveRight
     }
 
     /// Tolerant: every key independently falls back to its default when missing or wrongly typed.
@@ -156,6 +175,10 @@ public struct NotchySettings: Codable, Equatable, Sendable {
         // Missing from a saved blob = settings saved before the welcome existed: an existing user.
         hasSeenWelcome = get(.hasSeenWelcome, true)
         menuBarIcon = get(.menuBarIcon, d.menuBarIcon)
+        showOn = get(.showOn, d.showOn)
+        approvalPeek = get(.approvalPeek, d.approvalPeek)
+        liveLeft = get(.liveLeft, d.liveLeft)
+        liveRight = get(.liveRight, d.liveRight)
     }
 }
 

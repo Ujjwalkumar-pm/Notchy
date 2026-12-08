@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
     private var welcomeWindow: WelcomeWindowController?
     private var menuBarIconSink: AnyCancellable?
+    /// 1.2 F3: Show on → follows the setting; in pointer mode a light timer watches the screen.
+    private var showOnSink: AnyCancellable?
+    private var pointerScreenTimer: Timer?
     /// Bounded Accessibility re-check after "Enable volume/brightness pop-up…": one-shot 2 s
     /// timers, at most `trustRecheckLimit` of them (≈1 min). Never a permanent poll.
     private var trustRecheckTimer: Timer?
@@ -91,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.refreshMediaKeys() }
         }
 
-        guard let screen = NotchGeometry.targetScreen() else { return }
+        guard let screen = NotchGeometry.screen(for: model.settings.value.showOn) else { return }
         let panel = NotchPanel(notchRect: NotchGeometry.notchRect(for: screen),
                                screenFrame: screen.frame, hasHardwareNotch: NotchGeometry.hasNotch(screen), app: model)
         let settingsWindow = SettingsWindowController(settings: model.settings, calendar: model.calendar,
@@ -123,6 +126,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.screenChanged() }
         }
+        showOnSink = model.settings.$value.map(\.showOn).removeDuplicates().dropFirst()
+            .sink { [weak self] choice in
+                MainActor.assumeIsolated {
+                    self?.screenChanged(choice)
+                    self?.syncPointerScreenTimer(choice)
+                }
+            }
+        syncPointerScreenTimer(model.settings.value.showOn)
+    }
+
+    /// Pointer mode: twice a second, move the closed notch to the pointer's screen. Never while
+    /// open (an approval or a hover stays where it is).
+    private func syncPointerScreenTimer(_ choice: ScreenChoice) {
+        pointerScreenTimer?.invalidate()
+        pointerScreenTimer = nil
+        guard choice == .mouse else { return }
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let panel = self.panel, !panel.isExpanded,
+                      let screen = NotchGeometry.screen(for: .mouse),
+                      screen.frame != panel.screenFrame else { return }
+                self.screenChanged(.mouse)
+            }
+        }
+        timer.tolerance = 0.2
+        RunLoop.main.add(timer, forMode: .common)
+        pointerScreenTimer = timer
     }
 
     /// Opening Notchy again (Finder, Spotlight, Launchpad) while it runs opens Settings: with
@@ -244,8 +274,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         trustRecheckTimer = timer
     }
 
-    private func screenChanged() {
-        guard let screen = NotchGeometry.targetScreen(), let panel else { return }
+    private func screenChanged(_ choice: ScreenChoice? = nil) {
+        guard let panel, let model,
+              let screen = NotchGeometry.screen(for: choice ?? model.settings.value.showOn) else { return }
         panel.reposition(notchRect: NotchGeometry.notchRect(for: screen), screenFrame: screen.frame,
                          hasHardwareNotch: NotchGeometry.hasNotch(screen))
     }

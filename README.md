@@ -37,6 +37,7 @@ The notch is dead space. Notchy turns it into a small panel that opens when you 
 | 🔔 **Work alerts** | Teams and Outlook messages and unread counts, quiet during calls and Focus |
 | 🎵 **Music** | Artwork, play/pause, skip, seek, shuffle and sound output |
 | 🎧 **Little things** | AirPods battery, charger, drive Eject, and slim volume and brightness pop-ups |
+| ✨ **Live activity** | Beside the closed notch: an agent working, a meeting in the next 10 minutes, music playing |
 
 <br>
 
@@ -54,7 +55,7 @@ The notch is dead space. Notchy turns it into a small panel that opens when you 
 
 <img src="docs/images/approval.png" alt="An approval card asking to run npm test, with Deny and Allow once buttons" width="100%">
 
-When your agent wants to run a command, a card drops out of the notch with the exact command. Rest your pointer on it for a moment (so a stray click can't approve anything), then click **Allow once** or **Deny**. Prefer the terminal? Ignore the card and answer there as usual. Questions from the agent go straight to the terminal.
+When your agent wants to run a command, just the card drops out of the notch with the exact command, without opening the whole panel (press **⌥⌘N** for the rest). Rest your pointer on it for a moment (so a stray click can't approve anything), then click **Allow once** or **Deny**. Prefer the terminal? Ignore the card and answer there as usual. Questions from the agent go straight to the terminal.
 
 <img src="docs/images/agents.png" alt="The agent tab listing two sessions: one working, one idle" width="100%">
 
@@ -83,13 +84,15 @@ Artwork, play/pause, skip, drag to seek, shuffle and sound output, for Apple Mus
 <img src="docs/images/banners.png" alt="Banners for a meeting starting in 1 minute and AirPods connecting" width="100%">
 <img src="docs/images/banners2.png" alt="A banner for a finished agent task and a slim volume pop-up" width="100%">
 
+While the notch is closed, small icons beside it show an agent at work, a meeting about to start (with the minutes left) and music playing. Turn each side off in Settings → Notch.
+
 Short banners for meetings, AirPods and other devices, chargers, drive Eject and finished agent tasks. The big macOS volume and brightness boxes are replaced by a slim pop-up under the notch.
 
 ### 🎨 Make it yours
 
 <img src="docs/images/glass.png" alt="The Calendar tab in the frosted Glass theme" width="100%">
 
-Black or frosted **Glass** theme, five accent colours, drag to reorder tabs or turn them off, swipe between tabs, open from the centre, left or right, pick the animation, and set your own size.
+Black or frosted **Glass** theme, five accent colours, drag to reorder tabs or turn them off, swipe between tabs, open from the centre, left or right, pick the animation, and set your own size. On an external monitor? Set **Show on → Screen with pointer** and Notchy follows you, drawing its own notch on screens that have none.
 
 <br>
 

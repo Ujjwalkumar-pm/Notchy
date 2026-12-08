@@ -17,16 +17,17 @@ struct NotchView: View {
         let glass = app.settings.value.theme == .glass && !reduceTransparency && !display.increaseContrast
         ZStack(alignment: .top) {
             let banner = ui.expanded ? nil : ui.banner
+            let live = ui.expanded || banner != nil || ui.popup || ui.outlineFlash ? nil : ui.live
             let shape = NotchShape(topCornerRadius: ui.expanded ? 6 : 0,
                                    bottomCornerRadius: ui.expanded ? Palette.Radius.panel
-                                       : (banner != nil ? Palette.Radius.banner : (ui.popup ? Palette.Radius.popup : 6)))
+                                       : (banner != nil ? Palette.Radius.banner : (ui.popup || live != nil ? Palette.Radius.popup : 6)))
             if ui.expanded && app.settings.value.theme == .glass {
                 // Glass theme: open panel only. Closed states (notch, pop-up, banners) are always
                 // black because they merge with the hardware notch (AUDIT G2 a).
                 GlassBackground().clipShape(shape)
             } else {
                 // The pop-up and banners are the only closed states drawn solid.
-                shape.fill(Color.black.opacity(notchFillOpacity(expanded: ui.expanded || ui.popup || banner != nil)))
+                shape.fill(Color.black.opacity(notchFillOpacity(expanded: ui.expanded || ui.popup || banner != nil || live != nil)))
             }
             if ui.expanded {
                 VStack(spacing: 0) {
@@ -37,8 +38,10 @@ struct NotchView: View {
                     Color.clear.frame(height: ui.notchSize.height)
                         .overlay {
                             // Strip tabs: no clicks until the open settled and the pointer moved.
-                            NotchStrip(app: app, ui: ui, calendar: app.calendar)
-                                .allowsHitTesting(ui.contentInteractive)
+                            if !ui.peek {
+                                NotchStrip(app: app, ui: ui, calendar: app.calendar)
+                                    .allowsHitTesting(ui.contentInteractive)
+                            }
                         }
                     ExpandedContent(app: app, ui: ui)
                 }
@@ -92,6 +95,9 @@ struct NotchView: View {
                 }
                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
                 .transition(.opacity)
+            } else if let live {
+                LiveWingsView(live: live, notchWidth: ui.notchSize.width, height: ui.notchSize.height)
+                    .transition(.opacity)
             } else if ui.outlineFlash {
                 // Welcome step 1 (AUDIT R1): a 2 pt accent outline in the 3 pt ring around the
                 // camera notch (the stroke's inner half lies over the notch, which has no pixels).
@@ -133,6 +139,7 @@ struct NotchView: View {
         }
         .animation(contentAnimation, value: ui.expanded)
         .animation(.easeInOut(duration: 0.15), value: ui.popup)
+        .animation(.easeInOut(duration: 0.2), value: ui.live)
         .animation(.easeInOut(duration: 0.25), value: ui.outlineFlash)
         .animation(.easeInOut(duration: 0.2), value: ui.banner)
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
@@ -223,8 +230,9 @@ struct ExpandedContent: View {
                     ui.disarm() // block a double click landing on the next card
                     app.decide(id, d)
                 }
-                .padding(.bottom, Palette.Space.sectionGap)
+                .padding(.bottom, ui.peek ? 0 : Palette.Space.sectionGap)
             }
+            if !(ui.peek && current != nil) {
             // Tabs live in the notch strip (NotchStrip). Only when a narrow custom open width
             // leaves no room beside the notch do they fall back to a row here. Decided from
             // the open frame, so the live view and the measuring copy agree.
@@ -248,6 +256,7 @@ struct ExpandedContent: View {
                 }
             }
             .allowsHitTesting(contentTakesClicks)
+            }
             // Page dots are no longer part of the content (AUDIT T4): an overlay in NotchView
             // shows them during a swipe only, so live and measuring copies stay identical.
         }
@@ -469,4 +478,46 @@ struct VisualEffectBackground: NSViewRepresentable {
     }
 
     func updateNSView(_ v: NSVisualEffectView, context: Context) { v.material = material }
+}
+
+/// 1.2 F1: the closed notch's wings. Static symbols only (no endless animation at idle).
+struct LiveWingsView: View {
+    let live: LiveWings
+    let notchWidth: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Group {
+                switch live.left {
+                case .agentWorking(let n):
+                    HStack(spacing: 3) {
+                        Image(systemName: "sparkle").foregroundStyle(Palette.accent)
+                        if n > 1 { Text("\(n)").foregroundStyle(.white) }
+                    }
+                    .accessibilityLabel(n == 1 ? "Agent working" : "\(n) agents working")
+                case .meeting(let m):
+                    HStack(spacing: 3) {
+                        Image(systemName: "calendar").foregroundStyle(Palette.accent)
+                        Text(m == 0 ? "now" : "\(m)m").foregroundStyle(.white).monospacedDigit()
+                    }
+                    .accessibilityLabel(m == 0 ? "Meeting starting now" : "Meeting in \(m) minutes")
+                case nil: Color.clear
+                }
+            }
+            .frame(width: CGFloat(liveWingWidth))
+            Color.clear.frame(width: notchWidth)
+            Group {
+                if live.right == .music {
+                    Image(systemName: "waveform").foregroundStyle(.white)
+                        .accessibilityLabel("Music playing")
+                } else { Color.clear }
+            }
+            .frame(width: CGFloat(liveWingWidth))
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .frame(height: height)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+    }
 }

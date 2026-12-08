@@ -29,6 +29,7 @@ runMotionChecks()
 runWelcomeChecks()
 runReopenPolicyChecks()
 runShelfChecks()
+runLiveActivityChecks()
 
 // Leave nothing behind: emptied test suites still keep a plist, and URLSession makes cache folders.
 let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]

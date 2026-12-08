@@ -33,6 +33,10 @@ final class NotchViewModel: ObservableObject {
     @Published var outlineFlash = false
     /// Files are being dragged over the panel (drop target glow).
     @Published var dropTargeted = false
+    /// 1.2 F2: open only for an approval that arrived while closed: the card alone, no tabs.
+    @Published var peek = false
+    /// 1.2 F1: live activity beside the closed notch (nil = bare notch).
+    @Published var live: LiveWings?
     /// Banner showing under the closed notch (nil = none). Never set while expanded.
     @Published var banner: Banner?
     /// The banner's action pill in hosting-view coordinates (top-left origin), nil if none.
@@ -212,6 +216,10 @@ final class NotchPanel: NSPanel {
     private var contentHeight: CGFloat = 60
     private var hovered = false
     private var approvalPending = false
+    /// After a peek's last decision, hover can't reopen the full panel until the pointer leaves.
+    private var peekHoverBlock = false
+    private var liveSink: AnyCancellable?
+    private var liveTimer: Timer?
     private var lingering = false
     private var lingerWork: DispatchWorkItem?
     private var currentSink: AnyCancellable?
@@ -386,6 +394,10 @@ final class NotchPanel: NSPanel {
             .sink { [weak self] anchor in
                 MainActor.assumeIsolated { self?.openFromChanged(anchor) }
             }
+        liveSink = Publishers.CombineLatest4(app.$store.map(\.sessions), app.nowPlaying.$state,
+                                             app.calendar.$meetings, app.settings.$value)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.refreshLive() } }
         hotKey.onPress = { [weak self] in self?.toggleFromHotKey() }
 #if NOTCHY_CAPTURE
         // Not registered (the real app may hold it); shown as available, as in a normal run.
@@ -454,6 +466,7 @@ final class NotchPanel: NSPanel {
         }
         if model.popup { return popupFrame(notch: notchRect) }
         let closed = frame(expanded: false)
+        if model.live != nil && !model.outlineFlash && !resizing { return liveWingsFrame(closed: closed) }
         // The outline needs real pixels around the camera notch: 3 pt each side and below.
         guard model.outlineFlash else { return closed }
         return CGRect(x: closed.minX - Self.outlineRing, y: closed.minY - Self.outlineRing,
@@ -614,6 +627,8 @@ final class NotchPanel: NSPanel {
         }
         let wasExpanded = isExpanded
         if on && !wasExpanded {
+            // A plain open (hover, ⌥⌘N, drag) is the full panel; an approval peek sets this first.
+            if !approvalPending { model.peek = false }
             openedFrom = frame
             contentGate.reset()
         }
@@ -730,6 +745,38 @@ final class NotchPanel: NSPanel {
     private func scheduleResync(after delay: TimeInterval) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             MainActor.assumeIsolated { self?.resyncHover() }
+        }
+    }
+
+    // MARK: Live activity (1.2 F1)
+
+    /// Recomputes the wings; a change re-animates the closed frame. A one-shot timer re-checks
+    /// when a meeting enters the 10-minute window and then every minute until it starts.
+    private func refreshLive() {
+        liveTimer?.invalidate()
+        liveTimer = nil
+        let now = Date(), s = app.settings.value
+        let next = app.calendar.meetings.filter { !$0.allDay && $0.start.timeIntervalSince(now) > -60 }
+            .map(\.start).min()
+        let w = liveWings(phases: app.sessions.map(\.phase), nextMeetingStart: next, now: now,
+                          musicPlaying: app.nowPlaying.state.info?.isPlaying == true,
+                          showLeft: s.liveLeft, showRight: s.liveRight)
+        if let next, s.liveLeft {
+            let secs = next.timeIntervalSince(now)
+            let fire = secs > Double(meetingSoonMinutes * 60)
+                ? next.addingTimeInterval(-Double(meetingSoonMinutes * 60))
+                : nextMinuteBoundary(after: now)
+            let t = Timer(fire: fire, interval: 0, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshLive() }
+            }
+            t.tolerance = 1
+            RunLoop.main.add(t, forMode: .common)
+            liveTimer = t
+        }
+        guard w != model.live else { return }
+        model.live = w
+        if !isExpanded && !resizing && model.banner == nil && !model.popup {
+            animateClosedFrame(duration: 0.25, snapWidth: false)
         }
     }
 
@@ -1170,12 +1217,18 @@ final class NotchPanel: NSPanel {
         lingering = false
         // An approval wins: the banner (and any queued one) goes at once; the panel opens below.
         if pending { clearBannerState() }
+        // 1.2 F2: arriving on a closed panel → peek (card only).
+        if pending && !wasPending && !isExpanded && app.settings.value.approvalPeek { model.peek = true }
+        let endedPeek = !pending && wasPending && model.peek
         // The card appearing on an open panel pushes the tab content down under the pointer:
         // it needs a fresh pointer move before it takes clicks again.
         // Likewise when it goes (Allow/Deny/Dismiss resolved): the content slides up under the
         // pointer that just clicked.
         if pending != wasPending && isExpanded { reguardContent() }
-        if !pending && wasPending {
+        if endedPeek {
+            // No linger, and a pointer resting on Allow doesn't turn into a full-panel hover.
+            peekHoverBlock = hovered
+        } else if !pending && wasPending {
             lingering = true
             let work = DispatchWorkItem { [weak self] in
                 MainActor.assumeIsolated {
@@ -1266,7 +1319,8 @@ final class NotchPanel: NSPanel {
         // otherwise the collapsed size could never be dragged.
         // Hidden in full screen: hover still opens on a camera notch (full-screen apps sit below
         // it, so nothing is covered); on a notchless screen the hidden strip stays inert.
-        let hoverOpens = hovered && !popupHoverBlocked() && !inBannerActionZone(pointer)
+        if !hovered { peekHoverBlock = false }
+        let hoverOpens = hovered && !peekHoverBlock && !popupHoverBlocked() && !inBannerActionZone(pointer)
             && (isExpanded || !handles.contains { $0.contains(screenPoint: pointer) })
             && (isExpanded || !fullScreenHide || hasHardwareNotch)
         if keyboardOpen && isExpanded {
@@ -1283,6 +1337,11 @@ final class NotchPanel: NSPanel {
     /// buttons still need the pointer to enter the card and dwell (ArmingGate).
     func toggleFromHotKey() {
         guard !resizing else { return }
+        if isExpanded && model.peek {
+            model.peek = false // ⌥⌘N on a peek: the full panel
+            notchyLog.notice("Hot key: peek → full panel")
+            return
+        }
         if isExpanded {
             endKeyboardOpen()
             updateExpansion()

@@ -458,6 +458,8 @@ private struct GeneralSection: View {
                           isOn: settings.binding(\.meetingReminder))
                 SwitchRow(title: "Claude finished", subtitle: "For tasks longer than 1 minute",
                           isOn: settings.binding(\.claudeFinishedBanner))
+                SwitchRow(title: "Approval peek", subtitle: "Just the Allow / Deny card, not the whole panel (⌥⌘N for more)",
+                          isOn: settings.binding(\.approvalPeek))
                 Row(title: "Open notch",
                     subtitle: (panel?.hotKeyAvailable ?? true) ? nil : "Shortcut unavailable (in use by another app)") {
                     Text("⌥⌘N")
@@ -529,6 +531,23 @@ private struct NotchSection: View {
             TextButton("Reset", label: "Reset to notch size") {
                 panel?.resetSizes()
                 sizeTick += 1
+            }
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            GroupLabel("Screen & live activity")
+            SettingsGroup {
+                Row(title: "Show on", subtitle: settings.value.showOn == .mouse
+                        ? "Moves to the screen with the pointer; a screen without a notch gets a drawn one" : nil) {
+                    Picker("Show on", selection: settings.binding(\.showOn)) {
+                        Text("Built-in screen").tag(ScreenChoice.builtIn)
+                        Text("Screen with pointer").tag(ScreenChoice.mouse)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).frame(width: 280)
+                }
+                SwitchRow(title: "Live activity: left", subtitle: "Agent working, or a meeting in the next 10 minutes",
+                          isOn: settings.binding(\.liveLeft))
+                SwitchRow(title: "Live activity: right", subtitle: "Music playing",
+                          isOn: settings.binding(\.liveRight))
             }
         }
         VStack(alignment: .leading, spacing: 6) {
