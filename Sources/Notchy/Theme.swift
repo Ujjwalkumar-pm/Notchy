@@ -41,17 +41,44 @@ enum Palette {
 
     /// The 6-step type scale (AUDIT X1). Sizes always come from here; SF Symbol and tile-glyph
     /// sizes are iconography, not type, and stay local.
+    /// Type sizes + text spacing in one place, so they move together.
+    struct Ramp {
+        var caption: CGFloat, meta: CGFloat, secondary: CGFloat, body: CGFloat, title: CGFloat
+        /// Gap between a title line and the line under it.
+        var lineGap: CGFloat
+        var alertRow: CGFloat, calendarRow: CGFloat, sessionRow: CGFloat, sectionGap: CGFloat
+
+        static let current = Ramp(caption: 10, meta: 11, secondary: 12, body: 13, title: 14, lineGap: 2,
+                                  alertRow: 44, calendarRow: 30, sessionRow: 34, sectionGap: 10)
+        static let airy = Ramp(caption: 11, meta: 12, secondary: 13, body: 13, title: 15, lineGap: 4,
+                               alertRow: 50, calendarRow: 34, sessionRow: 38, sectionGap: 14)
+        static let large = Ramp(caption: 11, meta: 12, secondary: 13, body: 14, title: 16, lineGap: 4,
+                                alertRow: 54, calendarRow: 36, sessionRow: 40, sectionGap: 14)
+
+        static let active: Ramp = {
+#if NOTCHY_CAPTURE
+            switch ProcessInfo.processInfo.environment["NOTCHY_TYPE"] {
+            case "current": return .current
+            case "airy": return .airy
+            case "large": return .large
+            default: break
+            }
+#endif
+            return .airy // owner pick 8 Dec (Desktop samples A/B/C)
+        }()
+    }
+
     enum TypeScale {
-        /// 10 semibold: section caps, badges, counts.
-        static let caption = Font.system(size: 10, weight: .semibold)
-        /// 11 regular: times, hints, subtitles in rows.
-        static let meta = Font.system(size: 11)
-        /// 12 regular: subtitles.
-        static let secondary = Font.system(size: 12)
-        /// 13 semibold: row titles.
-        static let body = Font.system(size: 13, weight: .semibold)
-        /// 14 semibold: Now Playing title, banner title.
-        static let title = Font.system(size: 14, weight: .semibold)
+        /// Section caps, badges, counts.
+        static let caption = Font.system(size: Ramp.active.caption, weight: .semibold)
+        /// Times, hints, subtitles in rows.
+        static let meta = Font.system(size: Ramp.active.meta)
+        /// Subtitles.
+        static let secondary = Font.system(size: Ramp.active.secondary)
+        /// Row titles (semibold).
+        static let body = Font.system(size: Ramp.active.body, weight: .semibold)
+        /// Now Playing title, banner title.
+        static let title = Font.system(size: Ramp.active.title, weight: .semibold)
         /// 13 bold, monospaced digits: rings and percentages.
         static let numeral = Font.system(size: 13, weight: .bold).monospacedDigit()
         /// Nothing is set below this (attendee initials).
@@ -85,20 +112,22 @@ enum Palette {
         /// Content inset from the panel's sides (the one off-grid constant, kept on purpose).
         static let sideInset: CGFloat = 18
         /// Padding inside cards.
-        static let cardPadding: CGFloat = 12
+        static let cardPadding: CGFloat = 10
         /// Gap between sections (card → tab content, player rows).
-        static let sectionGap: CGFloat = 12
+        static let sectionGap: CGFloat = Ramp.active.sectionGap
+        /// Gap between a title line and the line under it.
+        static let lineGap: CGFloat = Ramp.active.lineGap
         /// Content top inset below the notch strip.
         static let contentTop: CGFloat = 8
         /// Content bottom inset.
-        static let contentBottom: CGFloat = 16
+        static let contentBottom: CGFloat = 12
         /// Page dots' gap above the panel's bottom inside edge (they float over the content's
         /// bottom inset during a swipe only, AUDIT T4; 8 pt per AUDIT X2).
         static let pageDots: CGFloat = 8
         /// Row heights, separator included.
-        static let alertRow: CGFloat = 44
-        static let calendarRow: CGFloat = 32
-        static let sessionRow: CGFloat = 36
+        static let alertRow: CGFloat = Ramp.active.alertRow
+        static let calendarRow: CGFloat = Ramp.active.calendarRow
+        static let sessionRow: CGFloat = Ramp.active.sessionRow
     }
 
     /// Content inset from the panel's sides.

@@ -113,18 +113,30 @@ struct ApprovalCard: View {
 
             // Answers `{}`: Claude Code falls back to its own terminal prompt. Can't approve,
             // so it needs no arming.
-            Button { if live { onDecision(request.id, .none) } } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "terminal").font(.system(size: 10))
-                    Text("Answer in terminal")
+            HStack(spacing: 8) {
+                Button { if live { onDecision(request.id, .none) } } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "terminal").font(.system(size: 10))
+                        Text("Answer in terminal")
+                    }
+                }
+                .buttonStyle(.plain)
+                .font(Palette.TypeScale.meta.weight(.medium))
+                .foregroundStyle(Palette.panelSecondary)
+                .frame(minHeight: 24)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Dismiss this request and answer in the terminal")
+                Spacer(minLength: 0)
+                // Says why the buttons are dim: the tooltip alone was never seen.
+                if !armed {
+                    Text("Rest the pointer here to unlock")
+                        .font(Palette.TypeScale.meta)
+                        .foregroundStyle(Palette.panelSecondary)
+                        .lineLimit(1)
+                        .transition(.opacity)
                 }
             }
-            .buttonStyle(.plain)
-            .font(Palette.TypeScale.meta.weight(.medium))
-            .foregroundStyle(Palette.panelSecondary)
-            .frame(minHeight: 24)
-            .contentShape(Rectangle())
-            .accessibilityLabel("Dismiss this request and answer in the terminal")
+            .animation(.easeOut(duration: 0.15), value: armed)
         }
         .padding(Palette.Space.cardPadding)
         .background(
@@ -203,7 +215,7 @@ struct CardRectKey: PreferenceKey {
 struct CardButtonStyle: ButtonStyle {
     let fill: ThemedColor
     let text: Color
-    /// Disarmed: full-colour pill, label at 45 % (AUDIT A1). Armed: label at 100 %.
+    /// Disarmed: full-colour pill, label at 65 % (still readable; was 45 %, read as broken). Armed: 100 %.
     let armed: Bool
     /// Dwell progress (0…1) drawn as a 2 pt line along the pill's bottom inside edge; nil = none.
     var progress: Double? = nil
@@ -211,7 +223,7 @@ struct CardButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Palette.TypeScale.body)
-            .foregroundColor(text.opacity(armed ? 1 : 0.45))
+            .foregroundColor(text.opacity(armed ? 1 : 0.65))
             .frame(maxWidth: .infinity, minHeight: 32)
             .background(Capsule().fill(fill))
             .overlay {

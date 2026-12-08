@@ -56,4 +56,27 @@ func runHookModelChecks() {
     check("showAllEmptyLinesCount", commandLineEstimate("a\n\n\n\n\nb") == 6)
     check("showAllShort", !commandNeedsShowAll("ls -la"))
     check("collapsedHeight80", Double(cardCommandCollapsedLines) * cardCommandLineHeight == 80)
+
+    // Questions pass through; their banner shows the first question in plain text.
+    let ask: JSONValue = .object(["questions": .array([.object([
+        "header": .string("Start"), "question": .string("  Which should I start on first? "),
+        "multiSelect": .bool(false)])])])
+    check("questionToolDetected", isUserQuestionTool("AskUserQuestion") && !isUserQuestionTool("Bash")
+          && !isUserQuestionTool(nil))
+    check("firstQuestionText", firstQuestionText(ask) == "Which should I start on first?")
+    check("firstQuestionMissing", firstQuestionText(.object(["questions": .array([])])) == nil
+          && firstQuestionText(nil) == nil)
+    let qb = claudeQuestionBanner(sessionId: "s1", label: "Notchy", input: ask, now: Date(timeIntervalSince1970: 100))
+    check("questionBanner", qb.kind == .claudeQuestion && qb.tab == .claude && qb.title == "Notchy has a question"
+          && qb.subtitle == "Which should I start on first?" && qb.id == "question:s1:100")
+    check("questionBannerFallbacks",
+          claudeQuestionBanner(sessionId: "s", label: "", input: nil, now: Date()).title == "Claude has a question"
+          && claudeQuestionBanner(sessionId: "s", label: "x", input: nil, now: Date()).subtitle == "Answer it in the terminal")
+
+    // Unknown tools read as key: value lines, not raw JSON.
+    let mcp = toolSummary(toolName: "mcp__x__send", input: .object([
+        "to": .string("team"), "count": .number(3), "ratio": .number(0.5), "draft": .bool(true),
+        "meta": .object(["a": .number(1)])]))
+    check("summaryReadableFields", mcp == "count: 3\ndraft: true\nmeta: {\"a\":1}\nratio: 0.5\nto: team")
+    check("summaryEmptyObject", toolSummary(toolName: "X", input: .object([:])) == "{}")
 }

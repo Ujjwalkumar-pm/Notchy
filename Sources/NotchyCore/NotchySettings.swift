@@ -1,6 +1,6 @@
 import Foundation
 
-public enum TabID: String, Codable, CaseIterable, Sendable { case music, claude, alerts, calendar }
+public enum TabID: String, Codable, CaseIterable, Sendable { case shelf, music, claude, alerts, calendar }
 
 public enum Theme: String, Codable, Sendable { case black, glass }
 
@@ -126,7 +126,9 @@ public struct NotchySettings: Codable, Equatable, Sendable {
         for tab in rawOrder.compactMap(TabID.init(rawValue:)) where !order.contains(tab) { order.append(tab) }
         for tab in TabID.allCases where !order.contains(tab) { order.append(tab) }
         let rawEnabled: [String] = get(.enabledTabs, d.enabledTabs.map(\.rawValue))
-        let enabled = Set(rawEnabled.compactMap(TabID.init(rawValue:)))
+        var enabled = Set(rawEnabled.compactMap(TabID.init(rawValue:)))
+        // A tab added in a later version (absent from the saved order) starts switched on.
+        for tab in TabID.allCases where !rawOrder.contains(tab.rawValue) { enabled.insert(tab) }
         let rawLast: String? = get(.lastTab, nil)
 
         tabOrder = order

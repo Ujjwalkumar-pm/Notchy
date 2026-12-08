@@ -4,6 +4,7 @@ Your MacBook's notch, finally useful.
 
 Notchy lives in the notch at the top of your screen. It shows the small things you'd otherwise miss, without making you switch apps.
 
+- **Shelf.** Your latest screenshots, ready to drag into any app. Drop files, images or folders on the notch to park them, then drag them out later. Notchy keeps a link, not a copy, and parked items leave after 24 hours unless you pin them.
 - **AI coding agent approvals.** When your AI coding agent needs permission, a card drops out of the notch. Rest your pointer on it, then click **Allow once** or **Deny**. If you'd rather answer in the terminal, just ignore it.
 - **Never miss a meeting.** One minute before a meeting with a join link, a banner shows **Join**. The Calendar tab counts down to your next one.
 - **Work alerts without switching apps.** Teams and Outlook messages and unread counts wait in the Alerts tab. By default, banners stay quiet during calls, Focus and full-screen video.
@@ -24,7 +25,7 @@ Free and open source (GPL-3.0).
 1. Download **Notchy.zip** from the [latest release](https://github.com/Ujjwalkumar-pm/Notchy/releases/latest).
 2. Double-click the zip, then drag **Notchy** into **Applications**.
 3. Open Notchy. Notchy isn't notarized by Apple, so the first time macOS says it can't verify it. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
-4. The welcome window walks you through three steps: hover the notch, allow only the permissions you want (Calendar, Accessibility, Focus, Bluetooth), and pick your tabs.
+4. The welcome window walks you through three steps: hover the notch, allow only the permissions you want (Calendar, Accessibility, Focus, Bluetooth), and pick your tabs. The Shelf asks for Desktop access only when you first open it.
 
 There's a 90-second install video in the release notes.
 
@@ -32,7 +33,7 @@ There's a 90-second install video in the release notes.
 
 - **AI coding agent integration.** Notchy adds its own entries to `~/.claude/settings.json` so your coding agent can send it status and permission requests. It backs the file up first and never edits other entries. If Notchy isn't running, the agent just asks in the terminal as usual. Turn off the coding-agent integration in **Settings → General**.
 - **Start at login** is on by default. Change it in **Settings → General**.
-- **Privacy.** Alerts and calendar events stay in memory on your Mac. Notchy never sends them anywhere. The only network listener is on `127.0.0.1`, for your coding agent.
+- **Privacy.** Alerts and calendar events stay in memory on your Mac. Notchy never sends them anywhere. The only network listener is on `127.0.0.1`, for your coding agent. The Shelf asks for Desktop access the first time you open it (that's where screenshots are saved) and keeps its list of parked items in `~/Library/Application Support/Notchy/tray.json`.
 
 ## Settings
 
@@ -43,6 +44,7 @@ Right-click the notch and choose **Settings…**. You can also turn on a menu-ba
 1. In **Settings → General**, turn off the coding-agent integration (this removes Notchy's entries from `~/.claude/settings.json`).
 2. Right-click the notch → **Quit Notchy**.
 3. Drag Notchy from Applications to the Trash.
+4. Optional: delete `~/Library/Application Support/Notchy` (the Shelf's list of parked items).
 
 ## Build from source
 

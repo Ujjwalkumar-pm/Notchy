@@ -28,7 +28,7 @@ public struct AlertStore: Sendable {
     /// The list keeps the ten newest items.
     public static let cap = 10
     /// Rows the Alerts tab shows before the list scrolls.
-    public static let visibleRowLimit = 5
+    public static let visibleRowLimit = 4
     public static let maxAge: TimeInterval = 24 * 60 * 60
     public static let duplicateWindow: TimeInterval = 60
     /// Notification ids remembered after they were first offered (oldest dropped first), so a

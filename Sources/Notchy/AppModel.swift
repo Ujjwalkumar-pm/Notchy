@@ -22,6 +22,8 @@ final class AppModel: ObservableObject {
     let calendar = CalendarService()
     /// Calls (mic/camera), front app full screen, Focus — for the quiet rules.
     let quiet = QuietMonitor()
+    /// Shelf tab: recent screenshots + the tray of parked files.
+    let shelf = ShelfService()
     /// Times Claude sessions' working stretches for the "finished" banner.
     private var workTimer = WorkTimer()
     /// Alerts list (memory only: max 50, nothing older than 24 h).
@@ -408,6 +410,13 @@ final class AppModel: ObservableObject {
         let tool = e.toolName ?? "Tool"
         let label = store.sessions.first(where: { $0.id == e.sessionId })?.label
             ?? (e.cwd as NSString).lastPathComponent
+        // A question isn't an action to approve: reply at once so the terminal shows it now
+        // (holding it left the terminal blank for up to 120 s), and point the user there.
+        if isUserQuestionTool(tool) {
+            reply(.none)
+            offerBanner(claudeQuestionBanner(sessionId: e.sessionId, label: label, input: e.toolInput, now: now))
+            return
+        }
         let request = ApprovalRequest(id: UUID(), sessionId: e.sessionId, label: label, toolName: tool,
                                       summary: summary ?? toolSummary(toolName: tool, input: e.toolInput),
                                       receivedAt: now)

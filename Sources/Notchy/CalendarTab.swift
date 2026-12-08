@@ -90,7 +90,7 @@ private struct HeroCard: View {
         let bubbles = attendeeBubbles(meeting.attendees)
         HStack(spacing: 12) {
             CountdownRing(meeting: meeting, now: now, live: live)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Palette.Space.lineGap + 2) {
                 titleChip(meeting.title)
                 // K6: plain secondary text, no second filled bar.
                 Text(meetingChip(meeting, calendarTitle: meeting.calendarTitle))

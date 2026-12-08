@@ -19,9 +19,9 @@ func runAlertStoreChecks() {
         check("alerts.cap10", s.items.count == 10 && s.items.first?.title == "t59" && s.items.last?.title == "t50")
     }
     do {
-        let l = [0, 5, 6, 10, 30].map { alertListLayout(count: $0) }
-        check("alerts.visibleRows", l[0] == (0, false) && l[1] == (5, false) && l[2] == (5, true)
-              && l[3] == (5, true) && l[4] == (5, true) && alertListLayout(count: -1) == (0, false))
+        let l = [0, 4, 5, 10, 30].map { alertListLayout(count: $0) }
+        check("alerts.visibleRows", l[0] == (0, false) && l[1] == (4, false) && l[2] == (4, true)
+              && l[3] == (4, true) && l[4] == (4, true) && alertListLayout(count: -1) == (0, false))
         check("alerts.emptyCopy", EmptyStateCopy.noAlerts.symbol == "bell"
               && EmptyStateCopy.noAlerts.title == "You\u{2019}re all caught up")
     }

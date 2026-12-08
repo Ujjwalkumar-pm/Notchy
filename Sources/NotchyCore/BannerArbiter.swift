@@ -4,7 +4,7 @@ import CoreGraphics
 /// A short notice that drops under the closed notch for `bannerDuration` seconds.
 public struct Banner: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
-        case alert(app: String), device(DeviceBadge), meeting, claudeFinished
+        case alert(app: String), device(DeviceBadge), meeting, claudeFinished, claudeQuestion, shelf
     }
     /// Stable identity used for de-duplication (same id within 10 min is not shown again).
     public let id: String

@@ -76,6 +76,7 @@ struct TabBar: View {
         case .claude: return "sparkle"
         case .alerts: return selected ? "bell.fill" : "bell"
         case .calendar: return selected ? "calendar.circle.fill" : "calendar"
+        case .shelf: return selected ? "tray.full.fill" : "tray"
         }
     }
 
@@ -85,6 +86,7 @@ struct TabBar: View {
         case .claude: return "Claude"
         case .alerts: return "Alerts"
         case .calendar: return "Calendar"
+        case .shelf: return "Shelf"
         }
     }
 }

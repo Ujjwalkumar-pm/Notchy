@@ -621,6 +621,50 @@ enum CaptureHarness {
             (5.4, { animateScroll(from: 1, to: 0, over: 1.2) }),
         ])
 
+        // Stress: Focus on, four watched apps with big unread counts, a full list, an approval on top.
+        s["shelf"] = Script(duration: 2.5, setup: {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("NotchyCaptureShelfFiles", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            func png(_ name: String, _ hue: CGFloat) -> URL {
+                let u = dir.appendingPathComponent(name)
+                let img = NSImage(size: NSSize(width: 320, height: 200), flipped: false) { r in
+                    NSGradient(starting: NSColor(hue: hue, saturation: 0.5, brightness: 0.9, alpha: 1),
+                               ending: NSColor(hue: hue + 0.1, saturation: 0.6, brightness: 0.5, alpha: 1))?.draw(in: r, angle: -45)
+                    return true
+                }
+                if let t = img.tiffRepresentation, let rep = NSBitmapImageRep(data: t),
+                   let d = rep.representation(using: .png, properties: [:]) { try? d.write(to: u) }
+                return u
+            }
+            func file(_ name: String, _ text: String = "demo") -> URL {
+                let u = dir.appendingPathComponent(name); try? text.write(to: u, atomically: true, encoding: .utf8); return u
+            }
+            let folder = dir.appendingPathComponent("Design assets", isDirectory: true)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            ctx.app.shelf.captureDemo(
+                screenshots: (0..<6).map { png("Screenshot \($0).png", CGFloat($0) * 0.13) },
+                tray: [file("Q4 roadmap.pdf"), png("hero.png", 0.6), folder, file("notes.txt"),
+                       file("invoice-october.csv"), file("A very long file name for the review.docx")])
+            ctx.app.selectTab(.shelf)
+            CaptureState.shared.pointer = CGPoint(x: notch.midX + 10, y: top - 14)
+            ctx.panel.captureResync()
+        }, steps: [])
+
+        s["alerts-stress"] = Script(duration: 2.5, setup: {
+            ctx.app.settings.update { $0.watchedApps = [outlook, teams, "Slack", "WhatsApp"] }
+            ctx.app.captureSetDockCounts([outlook: 1284, teams: 37, "Slack": 12, "WhatsApp": 999])
+            ctx.app.quiet.captureSetFocus(true)
+            for i in 0..<6 {
+                ctx.app.captureAddAlert(AlertItem(id: "stress-\(i)", app: i % 2 == 0 ? teams : outlook,
+                    title: "Sender with a fairly long display name \(i)",
+                    body: "A long message body that keeps going well past the width of the panel \(i)",
+                    at: Date().addingTimeInterval(Double(-i * 60)), device: false))
+            }
+            ctx.app.selectTab(.alerts)
+            CaptureState.shared.pointer = CGPoint(x: notch.midX + 10, y: top - 14)
+            ctx.panel.captureResync()
+        }, steps: [])
+
         s["alerts-focus-moon"] = Script(duration: 2.5, setup: {
             ctx.app.quiet.captureSetFocus(true)
             ctx.app.selectTab(.alerts)

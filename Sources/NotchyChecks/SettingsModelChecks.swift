@@ -2,7 +2,7 @@ import Foundation
 import NotchyCore
 
 func runSettingsModelChecks() {
-    let all: [TabID] = [.music, .claude, .alerts, .calendar]
+    let all: [TabID] = [.shelf, .music, .claude, .alerts, .calendar]
     let d = NotchySettings.defaults
 
     check("settings.defaultsOrder",
@@ -24,7 +24,7 @@ func runSettingsModelChecks() {
           && decodeSettings(Data(#"{"theme":5}"#.utf8)).theme == .black)
 
     let unknown = decodeSettings(Data(#"{"tabOrder":["music","weather"]}"#.utf8))
-    check("settings.unknownTab", unknown.tabOrder == all)
+    check("settings.unknownTab", unknown.tabOrder == [.music, .shelf, .claude, .alerts, .calendar])
 
     check("settings.enabledEmptyIsAll",
           decodeSettings(Data(#"{"enabledTabs":[]}"#.utf8)).enabledTabs == Set(all)
@@ -43,17 +43,17 @@ func runSettingsModelChecks() {
     only.enabledTabs = [.music]
     check("settings.cannotDisableLast", settingTab(only, .music, enabled: false) == only)
     let off = settingTab(d, .alerts, enabled: false)
-    check("settings.disableOne", visibleTabs(off) == [.music, .claude, .calendar])
+    check("settings.disableOne", visibleTabs(off) == [.shelf, .music, .claude, .calendar])
     check("settings.enableOne", settingTab(off, .alerts, enabled: true) == d)
 
-    check("settings.move", movingTab(d, from: 0, to: 3).tabOrder == [.claude, .alerts, .calendar, .music])
+    check("settings.move", movingTab(d, from: 0, to: 3).tabOrder == [.music, .claude, .alerts, .shelf, .calendar])
     check("settings.moveSame", movingTab(d, from: 2, to: 2) == d)
     check("settings.moveClamp",
-          movingTab(d, from: 0, to: 99).tabOrder == [.claude, .alerts, .calendar, .music]
-          && movingTab(d, from: -5, to: 2).tabOrder == [.claude, .alerts, .music, .calendar])
+          movingTab(d, from: 0, to: 99).tabOrder == [.music, .claude, .alerts, .calendar, .shelf]
+          && movingTab(d, from: -5, to: 2).tabOrder == [.music, .claude, .shelf, .alerts, .calendar])
 
     var custom = d
-    custom.tabOrder = [.calendar, .music, .claude, .alerts]
+    custom.tabOrder = [.calendar, .music, .claude, .alerts, .shelf]
     custom.enabledTabs = [.music, .calendar]
     custom.lastTab = .music
     custom.theme = .glass
@@ -65,7 +65,7 @@ func runSettingsModelChecks() {
     check("settings.roundTripDefaults", decodeSettings(try? JSONEncoder().encode(d)) == d)
 
     check("settings.partialOrderAppended",
-          decodeSettings(Data(#"{"tabOrder":["calendar","music","music"]}"#.utf8)).tabOrder == [.calendar, .music, .claude, .alerts])
+          decodeSettings(Data(#"{"tabOrder":["calendar","music","music"]}"#.utf8)).tabOrder == [.calendar, .music, .shelf, .claude, .alerts])
 
     // Task 9 (S6): Claude Code integration defaults on; an old settings blob keeps it on.
     var noClaude = d

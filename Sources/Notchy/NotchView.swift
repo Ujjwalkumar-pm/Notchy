@@ -44,7 +44,7 @@ struct NotchView: View {
                 }
                 // A custom open size can be smaller or larger than the content: pin it to the
                 // top and let the panel clip the rest.
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
                 // After the full-size frame: the bottom fallback bar sits on the panel's real
                 // bottom inside edge whatever the custom size.
                 .overlay {
@@ -82,7 +82,7 @@ struct NotchView: View {
                                onOpen: { ui.onBannerOpen?() })
                         .frame(height: bannerExtraHeight)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
                 .transition(.opacity)
                 .id(banner.id) // a newer banner replaces the older one (cross-fade)
             } else if ui.popup {
@@ -90,13 +90,20 @@ struct NotchView: View {
                     Color.clear.frame(height: ui.notchSize.height)
                     LevelPopup(hud: app.hud).frame(height: popupExtraHeight)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
                 .transition(.opacity)
             } else if ui.outlineFlash {
                 // Welcome step 1 (AUDIT R1): a 2 pt accent outline in the 3 pt ring around the
                 // camera notch (the stroke's inner half lies over the notch, which has no pixels).
                 shape.stroke(Palette.accent, lineWidth: 4)
                     .transition(.opacity)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            if ui.dropTargeted {
+                // A file is being dragged over Notchy: glow, never resize (resizing the drop
+                // target mid-drag stalls macOS's drag for ~10 s).
+                shape.stroke(Palette.accent, lineWidth: ui.expanded ? 3 : 4)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -128,7 +135,7 @@ struct NotchView: View {
         .animation(.easeInOut(duration: 0.15), value: ui.popup)
         .animation(.easeInOut(duration: 0.25), value: ui.outlineFlash)
         .animation(.easeInOut(duration: 0.2), value: ui.banner)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
         .clipped()
         .environment(\.notchReduceMotion, display.reduceMotion)
         .environment(\.notchIncreaseContrast, display.increaseContrast)
@@ -237,6 +244,7 @@ struct ExpandedContent: View {
                 case .claude: ClaudeTab(app: app, current: current, live: live)
                 case .alerts: AlertsTab(app: app, live: live)
                 case .calendar: CalendarTab(service: app.calendar, live: live)
+                case .shelf: ShelfTab(shelf: app.shelf, live: live)
                 }
             }
             .allowsHitTesting(contentTakesClicks)

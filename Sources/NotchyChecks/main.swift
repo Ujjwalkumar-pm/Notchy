@@ -28,6 +28,7 @@ runContentGateResetChecks()
 runMotionChecks()
 runWelcomeChecks()
 runReopenPolicyChecks()
+runShelfChecks()
 
 print("PASS \(checkPassed) / FAIL \(checkFailures.count)")
 for name in checkFailures { print("FAILED: \(name)") }

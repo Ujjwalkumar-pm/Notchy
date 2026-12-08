@@ -84,9 +84,46 @@ public func toolSummary(toolName: String, input: JSONValue?) -> String {
     case "Bash": raw = field("command") ?? compact(input)
     case "Edit", "Write", "Read": raw = field("file_path") ?? compact(input)
     case "WebFetch": raw = field("url") ?? compact(input)
-    default: raw = compact(input)
+    default: raw = readableFields(input)
     }
     return raw.count > 400 ? String(raw.prefix(400)) + "…" : raw
+}
+
+/// Tools that are questions for the user, not actions to approve: Notchy never holds them (the
+/// terminal shows them at once) and offers a question banner instead.
+public func isUserQuestionTool(_ toolName: String?) -> Bool { toolName == "AskUserQuestion" }
+
+/// The first question's text of an AskUserQuestion input (nil when there is none).
+public func firstQuestionText(_ input: JSONValue?) -> String? {
+    guard case .object(let o)? = input, case .array(let qs)? = o["questions"],
+          case .object(let q)? = qs.first, case .string(let text)? = q["question"] else { return nil }
+    let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    return t.isEmpty ? nil : t
+}
+
+/// Banner for a question Claude asked in session `label`: opens the Claude tab.
+public func claudeQuestionBanner(sessionId: String, label: String, input: JSONValue?, now: Date) -> Banner {
+    let name = label.isEmpty ? "Claude" : label
+    return Banner(id: "question:\(sessionId):\(Int(now.timeIntervalSince1970))", kind: .claudeQuestion,
+                  title: "\(name) has a question",
+                  subtitle: firstQuestionText(input) ?? "Answer it in the terminal", tab: .claude)
+}
+
+/// Top-level fields as `key: value` lines (strings/numbers/bools as-is, the rest compact JSON),
+/// sorted by key, so an unknown tool's input reads like a form instead of raw JSON.
+private func readableFields(_ input: JSONValue?) -> String {
+    guard case .object(let o)? = input, !o.isEmpty else { return compact(input) }
+    return o.keys.sorted().map { k in
+        let v: String
+        switch o[k]! {
+        case .string(let s): v = s
+        case .number(let n): v = n.rounded() == n && abs(n) < 1e15 ? String(Int(n)) : String(n)
+        case .bool(let b): v = b ? "true" : "false"
+        case .null: v = "null"
+        default: v = compact(o[k])
+        }
+        return "\(k): \(v)"
+    }.joined(separator: "\n")
 }
 
 /// Card command text shows at most this many lines.

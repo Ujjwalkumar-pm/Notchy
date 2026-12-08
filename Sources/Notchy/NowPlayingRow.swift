@@ -86,7 +86,7 @@ struct NowPlayingRow: View {
         VStack(spacing: Palette.Space.sectionGap) {
             HStack(spacing: 12) {
                 art
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Palette.Space.lineGap) {
                     HStack(spacing: 4) {
                         Text(info.title)
                             .font(Palette.TypeScale.title)
@@ -196,7 +196,7 @@ struct NowPlayingRow: View {
                 Image(systemName: info.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 26))
                     .foregroundColor(.white)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 38, height: 38)
                     .contentShape(Circle())
             }
             .buttonStyle(GlyphPressStyle())
@@ -250,11 +250,11 @@ struct NowPlayingRow: View {
             Image(nsImage: img)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
-                .frame(width: 58, height: 58)
+                .frame(width: 48, height: 48)
                 .clipShape(shape)
         } else {
             shape.fill(ThemedColor(black: Color(white: 0.16), glass: Color.white.opacity(0.12)))
-                .frame(width: 58, height: 58)
+                .frame(width: 48, height: 48)
                 .overlay(Image(systemName: "music.note")
                     .font(.system(size: 22))
                     .foregroundStyle(Palette.panelSecondary))

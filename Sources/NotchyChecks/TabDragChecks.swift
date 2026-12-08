@@ -21,10 +21,10 @@ func runTabDragChecks() {
 
     let d = NotchySettings.defaults
     check("tabdrag.visibleMove",
-          movingVisibleTab(d, .music, toVisibleIndex: 2).tabOrder == [.claude, .alerts, .music, .calendar])
+          movingVisibleTab(d, .music, toVisibleIndex: 2).tabOrder == [.shelf, .claude, .music, .alerts, .calendar])
     var hidden = d
     hidden.enabledTabs = [.music, .claude, .calendar] // alerts hidden, keeps its slot
     check("tabdrag.visibleMoveSkipsHidden",
-          movingVisibleTab(hidden, .music, toVisibleIndex: 2).tabOrder == [.claude, .alerts, .calendar, .music])
+          movingVisibleTab(hidden, .music, toVisibleIndex: 2).tabOrder == [.shelf, .claude, .alerts, .calendar, .music])
     check("tabdrag.badIndex", movingVisibleTab(d, .music, toVisibleIndex: 9) == d)
 }

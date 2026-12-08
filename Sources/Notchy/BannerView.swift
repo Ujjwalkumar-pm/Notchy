@@ -11,7 +11,7 @@ struct BannerView: View {
     var body: some View {
         HStack(spacing: 10) {
             BannerIcon(kind: banner.kind, service: banner.service)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Palette.Space.lineGap) {
                 Text(banner.title)
                     .font(Palette.TypeScale.title)
                     .foregroundColor(.white)
@@ -165,13 +165,15 @@ struct BannerIcon: View {
         case .meeting:
             return meetingTintHex(service: service).map { Color(hex: $0) } ?? Palette.pill
         case .device(let b): return b.warning ? Palette.warning.opacity(0.35) : Palette.pill
-        case .claudeFinished: return Palette.pill
+        case .claudeFinished, .claudeQuestion, .shelf: return Palette.pill
         }
     }
 
     private var symbolColor: Color {
         switch kind {
         case .claudeFinished: return Palette.switchOn
+        case .claudeQuestion: return NotchColors.waiting
+        case .shelf: return Palette.accent
         case .device(let b) where b.warning: return Palette.warning
         case .device(let b) where b.dimmed: return Color.white.opacity(0.4)
         case .device(let b) where b.icon == .charger: return Color(hex: 0xFFD60A)
@@ -183,6 +185,8 @@ struct BannerIcon: View {
         switch kind {
         case .meeting: return "video.fill"
         case .claudeFinished: return "checkmark"
+        case .claudeQuestion: return "questionmark.bubble.fill"
+        case .shelf: return "tray.and.arrow.down.fill"
         case .alert: return "bell.fill"
         case .device(let b):
             switch b.icon {

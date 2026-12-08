@@ -31,6 +31,8 @@ final class NotchViewModel: ObservableObject {
     @Published var popup = false
     /// Welcome step 1 (AUDIT R1): the closed notch's accent outline is showing (once, 1.2 s).
     @Published var outlineFlash = false
+    /// Files are being dragged over the panel (drop target glow).
+    @Published var dropTargeted = false
     /// Banner showing under the closed notch (nil = none). Never set while expanded.
     @Published var banner: Banner?
     /// The banner's action pill in hosting-view coordinates (top-left origin), nil if none.
@@ -147,6 +149,29 @@ final class HoverHostingView: NSView {
     override func rightMouseDown(with event: NSEvent) {
         if let onRightClick { onRightClick(event, self) } else { super.rightMouseDown(with: event) }
     }
+    // MARK: Drop target (Shelf): files dropped anywhere on the notch go to the tray.
+    var onDropTargeted: ((Bool) -> Void)?
+    var onDropFiles: (([URL]) -> Bool)?
+
+    private func fileURLs(_ info: NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(forClasses: [NSURL.self],
+                                            options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard onDropFiles != nil, !fileURLs(sender).isEmpty else { return [] }
+        onDropTargeted?(true)
+        return .copy
+    }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        onDropFiles != nil && !fileURLs(sender).isEmpty ? .copy : []
+    }
+    override func draggingExited(_ sender: NSDraggingInfo?) { onDropTargeted?(false) }
+    override func draggingEnded(_ sender: NSDraggingInfo) { onDropTargeted?(false) }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        onDropTargeted?(false)
+        return onDropFiles?(fileURLs(sender)) ?? false
+    }
+
     // Resize zones shrink on tiny panels, so re-lay them out on every size change.
     override func resizeSubviews(withOldSize oldSize: NSSize) {
         super.resizeSubviews(withOldSize: oldSize)
@@ -156,7 +181,7 @@ final class HoverHostingView: NSView {
 
 @MainActor
 final class NotchPanel: NSPanel {
-    static let expandedWidth: CGFloat = 420
+    static let expandedWidth: CGFloat = 380
     /// Keep the panel open this long after the last approval request leaves.
     static let lingerAfterApproval: TimeInterval = 1.5
     static let pinnedCollectionBehavior: NSWindow.CollectionBehavior = [
@@ -240,6 +265,9 @@ final class NotchPanel: NSPanel {
     /// Settings → Notch → Open from (applies to the open panel only).
     private var openFrom: OpenAnchor
     private var openFromSink: AnyCancellable?
+    private var shelfDragSink: AnyCancellable?
+    /// A drag out of the Shelf is running: stay open until it ends (the source view must live).
+    private var shelfDragHold = false
 
     init(notchRect: CGRect, screenFrame: CGRect, hasHardwareNotch: Bool, app: AppModel) {
         self.notchRect = notchRect
@@ -282,6 +310,12 @@ final class NotchPanel: NSPanel {
         // The panel's size is set by Notchy, never by the SwiftUI content.
         host.sizingOptions = []
         container.addSubview(host)
+        container.registerForDraggedTypes([.fileURL])
+        container.onDropTargeted = { [weak self] on in
+            guard let self, self.model.dropTargeted != on else { return }
+            self.model.dropTargeted = on
+        }
+        container.onDropFiles = { [weak self] urls in self?.shelfDrop(urls) ?? false }
         // Bottom first so the side zones win at the corners.
         for edge in [ResizeHandle.Edge.bottom, .left, .right] {
             let handle = ResizeHandle(edge: edge)
@@ -329,6 +363,15 @@ final class NotchPanel: NSPanel {
             .sink { [weak self] hud in
                 MainActor.assumeIsolated { self?.hudChanged(hud) }
             }
+        shelfDragSink = app.shelf.$dragging
+            .removeDuplicates()
+            .sink { [weak self] on in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.shelfDragHold = on
+                    if on { self.updateExpansion() } else { self.resyncHover() }
+                }
+            }
         hideSink = Publishers.CombineLatest(app.settings.$value.map(\.hideInFullScreen).removeDuplicates(),
                                             app.quiet.$fullScreenFront.removeDuplicates())
             .map { $0 && $1 }
@@ -362,7 +405,7 @@ final class NotchPanel: NSPanel {
     // No capping: a custom size may be larger than the screen (user decision).
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 
-    /// Default size for a state: collapsed = exactly the notch; expanded = 420 × content height.
+    /// Default size for a state: collapsed = exactly the notch; expanded = 380 × content height.
     func defaultSize(expanded: Bool) -> CGSize {
         // Open default never taller than the screen, so a long card can't push Allow off it.
         expanded
@@ -474,7 +517,7 @@ final class NotchPanel: NSPanel {
         saveSizes("set \(expanded ? "open" : "closed") size")
     }
 
-    /// Settings → Notch open sliders: `height == nil` = "Auto" (fits the content). Width 420
+    /// Settings → Notch open sliders: `height == nil` = "Auto" (fits the content). Width 380
     /// with Auto height is the default, stored as no custom open size.
     func setOpenSize(width: CGFloat, height: CGFloat?) {
         if let height {
@@ -1221,15 +1264,16 @@ final class NotchPanel: NSPanel {
         guard !resizing else { return }
         // While collapsed, a pointer resting in a resize zone doesn't open the panel,
         // otherwise the collapsed size could never be dragged.
-        // Hidden in full screen: hover never opens the closed notch (approvals still do).
+        // Hidden in full screen: hover still opens on a camera notch (full-screen apps sit below
+        // it, so nothing is covered); on a notchless screen the hidden strip stays inert.
         let hoverOpens = hovered && !popupHoverBlocked() && !inBannerActionZone(pointer)
             && (isExpanded || !handles.contains { $0.contains(screenPoint: pointer) })
-            && (isExpanded || !fullScreenHide)
+            && (isExpanded || !fullScreenHide || hasHardwareNotch)
         if keyboardOpen && isExpanded {
             // Opened by ⌥⌘N: once the pointer has been in and left again, hover takes over.
             if hovered { keyboardHovered = true } else if keyboardHovered { endKeyboardOpen() }
         }
-        let want = hoverOpens || approvalPending || lingering || keyboardOpen
+        let want = hoverOpens || approvalPending || lingering || keyboardOpen || shelfDragHold
         if want != isExpanded { setExpanded(want, animated: true) }
     }
 
@@ -1403,6 +1447,24 @@ final class NotchPanel: NSPanel {
         if model.swipeDots { model.swipeDots = false }
     }
 
+    // MARK: Shelf drop
+
+    /// Files dropped on the notch go to the Shelf's tray. Closed: a banner confirms (hovering it
+    /// opens the Shelf); the panel never resizes during the drag itself.
+    private func shelfDrop(_ urls: [URL]) -> Bool {
+        let n = app.shelf.add(urls)
+        guard n > 0 else { return false }
+        notchyLog.notice("Shelf: \(n) item(s) dropped")
+        if app.visibleTabList.contains(.shelf) { app.selectTab(.shelf) }
+        if !isExpanded {
+            let names = urls.prefix(2).map { FileManager.default.displayName(atPath: $0.path) }.joined(separator: ", ")
+            app.offerBanner(Banner(id: "shelf:\(Date().timeIntervalSince1970)", kind: .shelf,
+                                   title: n == 1 ? "Added to Shelf" : "\(n) items added to Shelf",
+                                   subtitle: n > 2 ? names + " and \(n - 2) more" : names, tab: .shelf))
+        }
+        return true
+    }
+
     // MARK: Hide in full screen
 
     private func fullScreenHideChanged(_ hide: Bool) {
@@ -1422,7 +1484,9 @@ final class NotchPanel: NSPanel {
         // Capture build: the real pointer never drives the panel (the harness does).
         if !ignoresMouseEvents { ignoresMouseEvents = true }
 #else
-        if ignoresMouseEvents != hide { ignoresMouseEvents = hide }
+        // Camera notch: stay hoverable while invisible (nothing under it to click through to).
+        let inert = hide && !hasHardwareNotch
+        if ignoresMouseEvents != inert { ignoresMouseEvents = inert }
 #endif
     }
 
